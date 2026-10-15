@@ -7,12 +7,15 @@ import ProtectedRoute from "./ProtectedRoutes";
 import RoleBasedRoute from "./RoleBasedRoute";
 import PublicOnlyRoute from "./PublicOnlyRoute";
 import HomeRedirect from "./HomeRedirect";
+import AdminLayout from "../layouts/admin/AdminLayout";
+import { Heading1 } from "lucide-react";
 
 export default function AppRoutes() {
   return (
     <Routes>
       {/* Public-only: logged-in users get sent to their role's home */}
       <Route element={<PublicOnlyRoute />}>
+        <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<Login />} />
       </Route>
 
@@ -27,15 +30,15 @@ export default function AppRoutes() {
       </Route>
 
       {/* Admin-only */}
-      <Route element={<RoleBasedRoute allowedRoles={["admin"]} />}>
-        <Route path="/admin">
-          <Route index element={<AdminDashboard />} />
-          {/* Add nested admin routes here as the app grows. */}
-        </Route>
-      </Route>
-
+    <Route element={<RoleBasedRoute allowedRoles={["admin"]} />}>
+  <Route element={<AdminLayout />}>
+    <Route path="/admin" element={<AdminDashboard />} />
+    <Route path="/admin/categories" element={<h1>Categories</h1>} />
+    <Route path="/admin/products" element={<h1>products</h1>} />
+  </Route>
+</Route>
       {/* Role-aware default redirects */}
-      <Route path="/" element={<HomeRedirect />} />
+  
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
   );
