@@ -8,7 +8,6 @@ import RoleBasedRoute from "./RoleBasedRoute";
 import PublicOnlyRoute from "./PublicOnlyRoute";
 import HomeRedirect from "./HomeRedirect";
 import AdminLayout from "../layouts/admin/AdminLayout";
-import { Heading1 } from "lucide-react";
 
 export default function AppRoutes() {
   return (

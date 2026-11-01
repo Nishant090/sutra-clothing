@@ -1,9 +1,9 @@
 import { NavLink } from "react-router";
-import { LayoutGrid, LogOut, Package } from "lucide-react";
+import {   LogOut, NotebookDot, Package } from "lucide-react";
 import { useAuthStore } from "../../features/auth/store/auth.store";
 
 const NAV_ITEMS = [
-  { to: "/admin/categories", label: "Categories", icon: LayoutGrid },
+  { to: "/admin/categories", label: "Categories", icon: NotebookDot },
   { to: "/admin/products", label: "Products", icon: Package },
   // Add more items here later (Orders, Users, ...)
 ];
@@ -75,7 +75,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
               type="button"
               onClick={() => void logout()}
               aria-label="Log out"
-              className="rounded-md p-2 text-text-secondary hover:bg-background hover:text-danger"
+              className="rounded-md p-2 text-text-secondary hover:bg-background cursor-pointer hover:text-danger"
             >
               <LogOut size={18} />
             </button>

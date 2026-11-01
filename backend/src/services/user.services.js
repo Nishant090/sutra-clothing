@@ -70,6 +70,7 @@ export const login = async ({ email, password }) => {
       id:user._id,
       name: user.name,
       email: user.email,
+      role:user.role
     },
     accessToken,
     refreshToken,
