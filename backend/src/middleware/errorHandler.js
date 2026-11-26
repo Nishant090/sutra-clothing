@@ -1,3 +1,4 @@
+import multer from "multer";
 
 export const errorHandler = (err, req, res, next) => {
   // Handle Zod validation errors
@@ -9,6 +10,20 @@ export const errorHandler = (err, req, res, next) => {
         field: issue.path.join("."),
         message: issue.message,
       })),
+    });
+  }
+
+  // Handle Multer upload errors
+  if (err instanceof multer.MulterError) {
+    const statusCode =
+      err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+
+    return res.status(statusCode).json({
+      success: false,
+      message:
+        err.code === "LIMIT_FILE_SIZE"
+          ? "Image size cannot exceed 5 MB"
+          : err.message,
     });
   }
 

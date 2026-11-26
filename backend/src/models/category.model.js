@@ -11,19 +11,6 @@ const categorySchema = new mongoose.Schema(
       maxlength: [80, "Category name cannot exceed 80 characters"],
     },
 
-    slug: {
-      type: String,
-      required: [true, "Category slug is required"],
-      trim: true,
-      lowercase: true,
-      unique: true,
-      maxlength: [100, "Category slug cannot exceed 100 characters"],
-      match: [
-        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-        "Slug must contain lowercase letters, numbers, and hyphens only",
-      ],
-    },
-
     description: {
       type: String,
       trim: true,
@@ -31,16 +18,14 @@ const categorySchema = new mongoose.Schema(
       default: "",
     },
 
-    parent: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Category",
-      default: null,
-      index: true,
+    imageUrl: {
+      type: String,
+      trim: true,
+      default: "",
     },
-
-    isActive: {
-      type: Boolean,
-      default: true,
+    imagePublicId: {
+      type: String,
+      default: "",
     },
   },
   {

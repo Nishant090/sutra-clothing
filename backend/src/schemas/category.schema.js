@@ -1,13 +1,5 @@
 
 import { z } from "zod";
-import mongoose from "mongoose";
-
-const objectIdSchema = z
-  .string()
-  .refine(
-    (value) => mongoose.isValidObjectId(value),
-    "Invalid category ID",
-  );
 
 export const createCategorySchema = z.object({
   name: z
@@ -22,10 +14,6 @@ export const createCategorySchema = z.object({
     .max(500, "Description cannot exceed 500 characters")
     .optional()
     .default(""),
-
-  parent: objectIdSchema.nullable().optional().default(null),
-
-  isActive: z.boolean().optional().default(true),
 });
 
 export const updateCategorySchema = z
@@ -42,10 +30,6 @@ export const updateCategorySchema = z
       .trim()
       .max(500, "Description cannot exceed 500 characters")
       .optional(),
-
-    parent: objectIdSchema.nullable().optional(),
-
-    isActive: z.boolean().optional(),
   })
   .refine(
     (data) => Object.keys(data).length > 0,

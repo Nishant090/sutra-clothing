@@ -1,22 +1,55 @@
 
+import * as categoryServices from "../services/category.service.js";
 
-import * as categoryServices from "../services/category.service.js"
+import {
+  createCategorySchema,
+  updateCategorySchema,
+} from "../schemas/category.schema.js";
 
-import { createCategorySchema,updateCategorySchema } from "../schemas/category.schema.js";
+import {
+  uploadImage,
+  deleteImage,
+} from "../services/upload.service.js";
 
+import { AppError } from "../utils/appError.js";
+
+// Helper: Clean up an uploaded image if database operation fails
+const cleanupImage = async (publicId) => {
+  if (!publicId) return;
+
+  try {
+    await deleteImage(publicId);
+  } catch (error) {
+    console.error("Failed to clean up Cloudinary image:", error);
+  }
+};
 
 // POST: Create a category
 export const createCategory = async (req, res, next) => {
+  let uploadedImage;
+
   try {
-    // Validate request body with Zod
+    // Validate category data
     const result = createCategorySchema.safeParse(req.body);
 
     if (!result.success) {
       return next(result.error);
     }
 
-    // Call service with validated data
-    const category = await categoryServices.createCategory(result.data);
+    // Upload image if provided
+    if (req.file) {
+      uploadedImage = await uploadImage(
+        req.file.buffer,
+        "sutra/categories"
+      );
+    }
+
+    // Save category in MongoDB
+    const category = await categoryServices.createCategory({
+      ...result.data,
+      imageUrl: uploadedImage?.imageUrl || "",
+      imagePublicId: uploadedImage?.publicId || "",
+    });
 
     return res.status(201).json({
       success: true,
@@ -24,6 +57,11 @@ export const createCategory = async (req, res, next) => {
       category,
     });
   } catch (error) {
+    // Remove uploaded image if category creation fails
+    if (uploadedImage) {
+      await cleanupImage(uploadedImage.publicId);
+    }
+
     next(error);
   }
 };
@@ -43,12 +81,12 @@ export const getCategories = async (req, res, next) => {
   }
 };
 
-// GET: Get a single category
+// GET: Get a category by ID
 export const getCategoryById = async (req, res, next) => {
   try {
-    const { id } = req.params;
-
-    const category = await categoryServices.getCategoryById(id);
+    const category = await categoryServices.getCategoryById(
+      req.params.id
+    );
 
     return res.status(200).json({
       success: true,
@@ -59,20 +97,61 @@ export const getCategoryById = async (req, res, next) => {
   }
 };
 
-
-
+// PATCH: Update a category
 export const updateCategory = async (req, res, next) => {
+  let uploadedImage;
+  let databaseUpdated = false;
+
   try {
+    // Validate category data
     const result = updateCategorySchema.safeParse(req.body);
 
     if (!result.success) {
       return next(result.error);
     }
 
+    // Check if text fields or image were provided
+    if (Object.keys(result.data).length === 0 && !req.file) {
+      return next(
+        new AppError("At least one field or image is required", 400)
+      );
+    }
+
+    // Find existing category
+    const existingCategory = await categoryServices.getCategoryById(
+      req.params.id
+    );
+
+    // Upload new image if provided
+    if (req.file) {
+      uploadedImage = await uploadImage(
+        req.file.buffer,
+        "sutra/categories"
+      );
+    }
+
+    // Prepare updated category data
+    const updateData = {
+      ...result.data,
+    };
+
+    if (uploadedImage) {
+      updateData.imageUrl = uploadedImage.imageUrl;
+      updateData.imagePublicId = uploadedImage.publicId;
+    }
+
+    // Update MongoDB
     const category = await categoryServices.updateCategory(
       req.params.id,
-      result.data,
+      updateData
     );
+
+    databaseUpdated = true;
+
+    // Delete old image after successful database update
+    if (uploadedImage && existingCategory.imagePublicId) {
+      await cleanupImage(existingCategory.imagePublicId);
+    }
 
     return res.status(200).json({
       success: true,
@@ -80,19 +159,34 @@ export const updateCategory = async (req, res, next) => {
       category,
     });
   } catch (error) {
+    // Roll back new image if database update failed
+    if (uploadedImage && !databaseUpdated) {
+      await cleanupImage(uploadedImage.publicId);
+    }
+
     next(error);
   }
 };
 
-
-
+// DELETE: Delete a category
 export const deleteCategory = async (req, res, next) => {
   try {
-    const result = await categoryServices.deleteCategory(req.params.id);
+    // Find existing category
+    const category = await categoryServices.getCategoryById(
+      req.params.id
+    );
+
+    // Delete category from MongoDB first
+    await categoryServices.deleteCategory(req.params.id);
+
+    // Delete associated Cloudinary image
+    if (category.imagePublicId) {
+      await cleanupImage(category.imagePublicId);
+    }
 
     return res.status(200).json({
       success: true,
-      message: result.message,
+      message: "Category deleted successfully",
     });
   } catch (error) {
     next(error);
