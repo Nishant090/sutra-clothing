@@ -3,10 +3,8 @@ import axios, { type InternalAxiosRequestConfig } from "axios";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  withCredentials: true
+
 });
 
 // Prevent the same request from being retried more than once.

@@ -63,7 +63,7 @@ export default function Dashboard() {
             type="button"
             onClick={handleLogout}
             disabled={isLoggingOut}
-            isLoading={isLoggingOut}
+            loading={isLoggingOut}
             fullWidth
           >
             {isLoggingOut ? "Logging out..." : "Logout"}

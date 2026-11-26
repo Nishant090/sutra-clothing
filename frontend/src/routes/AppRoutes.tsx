@@ -8,6 +8,7 @@ import RoleBasedRoute from "./RoleBasedRoute";
 import PublicOnlyRoute from "./PublicOnlyRoute";
 import HomeRedirect from "./HomeRedirect";
 import AdminLayout from "../layouts/admin/AdminLayout";
+import CategoriesPage from "../pages/admin/CategoriesPage";
 
 export default function AppRoutes() {
   return (
@@ -32,7 +33,7 @@ export default function AppRoutes() {
     <Route element={<RoleBasedRoute allowedRoles={["admin"]} />}>
   <Route element={<AdminLayout />}>
     <Route path="/admin" element={<AdminDashboard />} />
-    <Route path="/admin/categories" element={<h1>Categories</h1>} />
+    <Route path="/admin/categories" element={<CategoriesPage/>} />
     <Route path="/admin/products" element={<h1>products</h1>} />
   </Route>
 </Route>
