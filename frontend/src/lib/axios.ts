@@ -1,10 +1,10 @@
 
 import axios, { type InternalAxiosRequestConfig } from "axios";
 
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5173";
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  withCredentials: true
-
+  baseURL: API_URL,
+  withCredentials: true,
 });
 
 // Prevent the same request from being retried more than once.
@@ -19,11 +19,7 @@ function refreshAccessToken(): Promise<void> {
   // If refresh is already running, reuse the existing promise.
   if (!refreshPromise) {
     refreshPromise = axios
-      .post(
-        `${import.meta.env.VITE_API_URL}/api/v1/auth/refresh`,
-        {},
-        { withCredentials: true },
-      )
+      .post(`${API_URL}/api/v1/auth/refresh`, {}, { withCredentials: true })
       .then(() => undefined)
       .finally(() => {
         // Allow a future refresh attempt when this one finishes.
