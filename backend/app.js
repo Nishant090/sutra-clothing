@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-
+import {env}  from "./src/config/env.config.js";
 import apiRoutes from "./src/routes/index.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
 

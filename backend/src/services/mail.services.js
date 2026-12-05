@@ -1,5 +1,5 @@
 import { transport } from "../config/mail.config.js";
-import { env } from "../config/env.config.js";
+import {env}  from "../config/env.config.js";
 import { verificationEmail } from "../templates/verificationEmail.js";
 
 // The frontend address. Change this when you deploy the site.
