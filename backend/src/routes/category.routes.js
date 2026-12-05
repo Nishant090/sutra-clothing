@@ -20,7 +20,7 @@ router.get("/:id", getCategoryById);
 
 // Admin-only routes
 router.post("/", protect, authorize("admin"), upload.single("image"), createCategory);
-router.patch("/:id", protect, authorize("admin"), updateCategory);
+router.patch("/:id", protect, authorize("admin"),upload.single("image"), updateCategory);
 router.delete("/:id", protect, authorize("admin"), deleteCategory);
 
 export default router;
