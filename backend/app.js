@@ -9,7 +9,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: "http://localhost:5173", // frontend URL
+    origin: env.clientUrl || "http://localhost:5173",
     credentials: true,
   }),
 );

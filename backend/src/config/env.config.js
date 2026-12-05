@@ -3,6 +3,7 @@ configDotenv();
 
 export const env = {
   port: process.env.PORT,
+  clientUrl: process.env.CLIENT_URL,
   mongoUri: process.env.MONGO_URL,
   jwtSecretAccess: process.env.JWT_SECRET_ACCESS,
   jwtSecretRefresh: process.env.JWT_SECRET_REFRESH,

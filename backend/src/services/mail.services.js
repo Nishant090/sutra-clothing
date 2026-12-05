@@ -1,8 +1,9 @@
 import { transport } from "../config/mail.config.js";
+import { env } from "../config/env.config.js";
 import { verificationEmail } from "../templates/verificationEmail.js";
 
 // The frontend address. Change this when you deploy the site.
-const CLIENT_URL = "http://localhost:5173";
+const CLIENT_URL = env.clientUrl || "http://localhost:5173";
 
 export const sendVerificationMail = async (user) => {
   // The link opens a page in the FRONTEND (see frontend/src/pages/auth/VerifyEmail.tsx)
