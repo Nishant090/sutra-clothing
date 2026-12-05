@@ -3,6 +3,7 @@ import * as productServices from "../services/product.service.js";
 import {
     createProductSchema,
     updateProductSchema,
+    productQuerySchema,
 } from "../schemas/product.schema.js";
 
 import {
@@ -114,7 +115,14 @@ export const getProducts = async (req, res, next) => {
 
     try {
 
-        const products = await productServices.getProducts();
+        // Read filters from the URL, e.g. ?status=active&limit=8
+        const result = productQuerySchema.safeParse(req.query);
+
+        if (!result.success) {
+            return next(result.error);
+        }
+
+        const products = await productServices.getProducts(result.data);
 
         return res.status(200).json({
             success: true,

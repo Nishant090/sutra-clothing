@@ -52,3 +52,37 @@ export const updateProductSchema = createProductSchema
         (data) => Object.keys(data).length > 0,
         "At least one field is required to update a product"
     );
+
+// Query string for GET /api/v1/products
+// Example: /api/v1/products?status=active&categoryId=...&sort=newest&limit=8
+export const productQuerySchema = z.object({
+
+    status: z
+        .enum(["active", "inactive"])
+        .optional(),
+
+    categoryId: z
+        .string()
+        .regex(/^[0-9a-fA-F]{24}$/, "Invalid category ID")
+        .optional(),
+
+    search: z
+        .string()
+        .trim()
+        .max(80, "Search text is too long")
+        .optional(),
+
+    sort: z
+        .enum(["newest", "price_asc", "price_desc"])
+        .optional()
+        .default("newest"),
+
+    limit: z
+        .coerce
+        .number()
+        .int("Limit must be an integer")
+        .min(1, "Limit must be at least 1")
+        .max(50, "Limit cannot exceed 50")
+        .optional(),
+
+});

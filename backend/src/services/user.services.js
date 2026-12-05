@@ -32,12 +32,23 @@ export const register = async ({ name, email, password }) => {
     verificationTokenExpiresAt,
     isVerified: false,
   });
-  const accessToken = await generateAccessToken(user._id);
-  const refreshToken = await generateRefreshToken(user._id);
+  // If the email fails we still keep the account.
+  // The user can ask for a new email on the verify page.
+  let emailSent = true;
 
-  await sendVerificationMail(user);
+  try {
+    await sendVerificationMail(user);
+  } catch (error) {
+    emailSent = false;
+    console.error("Could not send verification email:", error.message);
+  }
 
-  return { user, accessToken,refreshToken };
+  // Only send back what the frontend needs.
+  // (Never return the whole user: it contains the password hash and token.)
+  return {
+    user: { id: user._id, name: user.name, email: user.email },
+    emailSent,
+  };
 };
 
 //@POST /api/vi/auth/login
@@ -77,7 +88,31 @@ export const login = async ({ email, password }) => {
   };
 };
 
-//@POST /api/vi/auth/verify
+//@POST /api/v1/auth/resend-verification
+export const resendVerification = async (email) => {
+  const user = await User.findOne({ email });
+
+  // Do nothing for unknown or already verified emails.
+  // The controller replies the same way either way, so nobody can
+  // use this route to find out which emails have accounts.
+  if (!user || user.isVerified) return;
+
+  user.verificationToken = generateVerificationToken();
+  user.verificationTokenExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await user.save();
+
+  try {
+    await sendVerificationMail(user);
+  } catch (error) {
+    console.error("Could not send verification email:", error.message);
+    throw new AppError(
+      "We could not send the email. Please try again in a few minutes.",
+      502,
+    );
+  }
+};
+
+//@POST /api/v1/auth/verifyemail/:token
 export const verifyEmail = async (token) => {
   const user = await User.findOne({
     verificationToken: token,

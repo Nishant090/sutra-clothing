@@ -1,7 +1,10 @@
 import * as authServices from "../services/user.services.js";
 import RefreshToken from "../models/refreshToken.model.js";
 import { AppError } from "../utils/appError.js";
-import { registerSchema } from "../schemas/auth.schemas.js";
+import {
+  registerSchema,
+  resendVerificationSchema,
+} from "../schemas/auth.schemas.js";
 
 export const register = async (req, res, next) => {
   try {
@@ -11,32 +14,14 @@ export const register = async (req, res, next) => {
       return next(result.error);
     }
 
-    const validatedData = result.data;
-    const { user, accessToken, refreshToken } =
-      await authServices.register(validatedData);
+    const { user, emailSent } = await authServices.register(result.data);
 
-    await RefreshToken.create({
-      userId: user._id,
-      token: refreshToken,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
-    });
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      sameSite: "strict",
-      maxAge: 15 * 60 * 1000,
-    });
-
-    res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      sameSite: "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.status(200).json({
+    // No login cookies here: the user must verify their email first.
+    res.status(201).json({
       success: true,
       Message: "User created succesfully",
+      emailSent,
       user,
-      accessToken,
     });
   } catch (err) {
     next(err);
@@ -85,7 +70,27 @@ export const verifyEmail = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Email verified successfully",
-      user,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const resendVerification = async (req, res, next) => {
+  try {
+    const result = resendVerificationSchema.safeParse(req.body);
+
+    if (!result.success) {
+      return next(result.error);
+    }
+
+    await authServices.resendVerification(result.data.email);
+
+    // Same reply whether or not the email has an account
+    res.status(200).json({
+      success: true,
+      message:
+        "If this email needs verification, a new link has been sent.",
     });
   } catch (err) {
     next(err);

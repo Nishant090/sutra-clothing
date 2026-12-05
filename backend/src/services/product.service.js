@@ -20,12 +20,34 @@ export const createProduct = async (data) => {
 };
 
 
-// 2. Get all products
-export const getProducts = async () => {
+// 2. Get all products (optional filters)
+const SORT_OPTIONS = {
+    newest: { createdAt: -1 },
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+};
 
-    return await Product.find()
+// Make user text safe to use inside a regular expression
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const getProducts = async (filters = {}) => {
+
+    const { status, categoryId, search, sort = "newest", limit } = filters;
+
+    // Build the MongoDB filter only from the values we received
+    const query = {};
+
+    if (status) query.status = status;
+    if (categoryId) query.categoryId = categoryId;
+    if (search) query.name = { $regex: escapeRegex(search), $options: "i" };
+
+    let request = Product.find(query)
         .populate("categoryId", "name")
-        .sort({ createdAt: -1 });
+        .sort(SORT_OPTIONS[sort]);
+
+    if (limit) request = request.limit(limit);
+
+    return await request;
 
 };
 
