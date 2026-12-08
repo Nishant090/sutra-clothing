@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { X, ImagePlus } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import Button from "../../../components/ui/Button";
@@ -19,6 +19,7 @@ import {
 } from "../api/product.api";
 
 import { getCategories } from "../../categories/api/category.api";
+import { getApiErrorMessage } from "../../../lib/axios";
 
 import type { Product } from "../types/product.type";
 import type { Category } from "../../categories/types/category.type";
@@ -44,8 +45,8 @@ export default function ProductModal({
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     reset,
     formState: { errors },
   } = useForm<ProductFormValues>({
@@ -64,7 +65,7 @@ export default function ProductModal({
     },
   });
 
-  const selectedImages = watch("images");
+  const selectedImages = useWatch({ control, name: "images" });
 
   // Load categories
   useEffect(() => {
@@ -97,21 +98,34 @@ export default function ProductModal({
 
   // Generate previews for newly selected images
   useEffect(() => {
-    if (!selectedImages?.length) {
-      setImagePreviews([]);
-      return;
-    }
+    if (!selectedImages?.length) return;
 
-    const objectUrls = Array.from(selectedImages).map((file) =>
-      URL.createObjectURL(file),
-    );
+    let active = true;
+    const files = Array.from(selectedImages);
 
-    setImagePreviews(objectUrls);
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () =>
+              resolve(typeof reader.result === "string" ? reader.result : "");
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(file);
+          }),
+      ),
+    ).then((urls) => {
+      if (active) {
+        setImagePreviews(urls.filter(Boolean));
+      }
+    });
 
     return () => {
-      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      active = false;
     };
   }, [selectedImages]);
+
+  const displayedPreviews = selectedImages?.length ? imagePreviews : [];
 
   async function onSubmit(values: ProductFormValues) {
     try {
@@ -144,7 +158,10 @@ export default function ProductModal({
       console.error("Failed to save product:", error);
 
       setServerError(
-        `Unable to ${mode === "edit" ? "update" : "create"} product. Please try again.`,
+        getApiErrorMessage(
+          error,
+          `Unable to ${mode === "edit" ? "update" : "create"} product. Please try again.`,
+        ),
       );
     } finally {
       setSubmitting(false);
@@ -355,15 +372,15 @@ export default function ProductModal({
             />
 
             {/* New image previews */}
-            {imagePreviews.length > 0 && (
+            {displayedPreviews.length > 0 && (
               <div className="mt-4 space-y-2">
                 <p className="text-sm font-medium text-text-primary">
                   Selected Images
                 </p>
 
                 <div className="flex flex-wrap gap-3">
-                  {imagePreviews.map((preview, index) => (
-                    <div key={preview} className="relative">
+                  {displayedPreviews.map((preview, index) => (
+                    <div key={`${preview}-${index}`} className="relative">
                       <img
                         src={preview}
                         alt={`Selected product ${index + 1}`}

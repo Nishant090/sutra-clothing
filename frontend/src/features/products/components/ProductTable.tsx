@@ -1,6 +1,7 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 
+import { formatPrice } from "../../../lib/format";
 import type { Product } from "../types/product.type";
 
 interface ProductTableProps {
@@ -112,7 +113,7 @@ export default function ProductTable({
 
                   {/* Price */}
                   <td className="whitespace-nowrap px-5 py-4 text-sm font-medium text-text-primary">
-                    {product.price.toLocaleString()}
+                    {formatPrice(product.price)}
                   </td>
 
                   {/* Stock */}

@@ -24,12 +24,12 @@ export default function VerifyEmail() {
   const [message, setMessage] = useState("");
 
   // In development React runs effects twice. The token can only be used once,
-  // so this flag makes sure we call the server only one time.
-  const hasStarted = useRef(false);
+  // so this ref makes sure we call the server only once per token.
+  const startedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!token || hasStarted.current) return;
-    hasStarted.current = true;
+    if (!token || startedTokenRef.current === token) return;
+    startedTokenRef.current = token;
 
     verifyEmail(token)
       .then(() => setStatus("success"))

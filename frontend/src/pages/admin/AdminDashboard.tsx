@@ -32,13 +32,10 @@ export default function Dashboard() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
       <section className="w-full max-w-lg rounded-2xl border border-border bg-white p-8 shadow-sm">
         <h1 className="text-3xl font-bold text-text-primary">
           Hi, {user?.name ?? "User"}!
-        
-        </h1>
-        <h1>
         </h1>
 
         <p className="mt-3 text-text-secondary">
@@ -70,6 +67,6 @@ export default function Dashboard() {
           </Button>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

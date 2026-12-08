@@ -12,6 +12,7 @@ import {
   deleteCategory,
 } from "../../features/categories/api/category.api";
 
+import { getApiErrorMessage } from "../../lib/axios";
 import type { Category } from "../../features/categories/types/category.type";
 
 export default function CategoriesPage() {
@@ -43,7 +44,31 @@ export default function CategoriesPage() {
   }
 
   useEffect(() => {
-    fetchCategories();
+    let isMounted = true;
+
+    async function loadInitialCategories() {
+      try {
+        const data = await getCategories();
+        if (isMounted) {
+          setCategories(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+        if (isMounted) {
+          setError("Unable to load categories. Please try again.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadInitialCategories();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const filteredCategories = useMemo(() => {
@@ -103,7 +128,9 @@ export default function CategoriesPage() {
       setDeletingCategory(null);
     } catch (error) {
       console.error("Failed to delete category:", error);
-      setDeleteError("Unable to delete category. Please try again.");
+      setDeleteError(
+        getApiErrorMessage(error, "Unable to delete category. Please try again."),
+      );
     } finally {
       setDeleting(false);
     }

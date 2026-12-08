@@ -1,7 +1,10 @@
 import { Link } from "react-router";
+import { useAuthStore } from "../../features/auth/store/auth.store";
 import { PATHS } from "../../routes/paths";
 
 export default function StoreFooter() {
+  const user = useAuthStore((state) => state.user);
+
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-6">
@@ -19,9 +22,11 @@ export default function StoreFooter() {
           <Link to={PATHS.products} className="hover:text-text-primary">
             Shop
           </Link>
-          <Link to={PATHS.login} className="hover:text-text-primary">
-            Log in
-          </Link>
+          {!user && (
+            <Link to={PATHS.login} className="hover:text-text-primary">
+              Log in
+            </Link>
+          )}
         </nav>
       </div>
 

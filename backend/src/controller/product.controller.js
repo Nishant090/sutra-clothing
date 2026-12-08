@@ -32,38 +32,33 @@ const cleanupImages = async (images) => {
 };
 
 
-// Helper: Upload multiple images to Cloudinary
+// Helper: Upload multiple images to Cloudinary concurrently
 const uploadProductImages = async (files) => {
+    const results = await Promise.allSettled(
+        files.map((file) => uploadImage(file.buffer, "sutra/products"))
+    );
 
     const uploadedImages = [];
+    let firstError = null;
 
-    try {
-
-        for (const file of files) {
-
-            const uploadedImage = await uploadImage(
-                file.buffer,
-                "sutra/products"
-            );
-
+    for (const result of results) {
+        if (result.status === "fulfilled") {
             uploadedImages.push({
-                imageUrl: uploadedImage.imageUrl,
-                imagePublicId: uploadedImage.publicId,
+                imageUrl: result.value.imageUrl,
+                imagePublicId: result.value.publicId,
             });
-
+        } else if (!firstError) {
+            firstError = result.reason;
         }
-
-        return uploadedImages;
-
-    } catch (error) {
-
-        // Clean up images if an upload fails
-        await cleanupImages(uploadedImages);
-
-        throw error;
-
     }
 
+    // Clean up succeeded uploads if any upload failed
+    if (firstError) {
+        await cleanupImages(uploadedImages);
+        throw firstError;
+    }
+
+    return uploadedImages;
 };
 
 

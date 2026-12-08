@@ -114,18 +114,21 @@ export const resendVerification = async (email) => {
 
 //@POST /api/v1/auth/verifyemail/:token
 export const verifyEmail = async (token) => {
-  const user = await User.findOne({
-    verificationToken: token,
-  }).select("+verificationToken +verificationTokenExpiresAt");
-
   if (!token) {
     throw new AppError("Token is required", 400);
   }
 
+  const user = await User.findOne({
+    verificationToken: token,
+  }).select("+verificationToken +verificationTokenExpiresAt");
+
   if (!user) {
     throw new AppError("Invalid Verification token", 401);
   }
-  if (Date.now() > user.verificationTokenExpiresAt.getTime()) {
+  if (
+    !user.verificationTokenExpiresAt ||
+    Date.now() > user.verificationTokenExpiresAt.getTime()
+  ) {
     throw new AppError("Token Expired. Please send new one.", 400);
   }
 

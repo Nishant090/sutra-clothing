@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { X, ImagePlus } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import Button from "../../../components/ui/Button";
@@ -18,6 +18,7 @@ import {
   updateCategory,
 } from "../api/category.api";
 
+import { getApiErrorMessage } from "../../../lib/axios";
 import type { Category } from "../types/category.type";
 
 interface CategoryModalProps {
@@ -35,12 +36,12 @@ export default function CategoryModal({
 }: CategoryModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [imagePreview, setImagePreview] = useState("");
+  const [selectedPreview, setSelectedPreview] = useState("");
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     reset,
     formState: { errors },
   } = useForm<CategoryFormValues>({
@@ -51,18 +52,30 @@ export default function CategoryModal({
     },
   });
 
-  const selectedImage = watch("image")?.[0];
+  const watchedImage = useWatch({ control, name: "image" });
+  const selectedImage = watchedImage?.[0];
 
   useEffect(() => {
-    if (selectedImage) {
-      const objectUrl = URL.createObjectURL(selectedImage);
-      setImagePreview(objectUrl);
+    if (!selectedImage) return;
 
-      return () => URL.revokeObjectURL(objectUrl);
-    }
+    let active = true;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (active && typeof reader.result === "string") {
+        setSelectedPreview(reader.result);
+      }
+    };
+    reader.readAsDataURL(selectedImage);
 
-    setImagePreview(category?.imageUrl ?? "");
-  }, [selectedImage, category]);
+    return () => {
+      active = false;
+      reader.abort();
+    };
+  }, [selectedImage]);
+
+  const imagePreview = selectedImage
+    ? selectedPreview
+    : (category?.imageUrl ?? "");
 
   async function onSubmit(values: CategoryFormValues) {
     try {
@@ -87,7 +100,10 @@ export default function CategoryModal({
     } catch (error) {
       console.error("Failed to save category:", error);
       setServerError(
-        `Unable to ${mode === "edit" ? "update" : "create"} category. Please try again.`,
+        getApiErrorMessage(
+          error,
+          `Unable to ${mode === "edit" ? "update" : "create"} category. Please try again.`,
+        ),
       );
     } finally {
       setSubmitting(false);

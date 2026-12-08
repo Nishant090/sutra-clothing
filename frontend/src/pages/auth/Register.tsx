@@ -40,9 +40,11 @@ export default function Register() {
     setServerError("");
 
     try {
-      const { confirmPassword, ...registerData } = values;
-
-      const response = await registerUser(registerData);
+      const response = await registerUser({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+      });
 
       if (!response.success) {
         setServerError("Registration failed. Please try again.");

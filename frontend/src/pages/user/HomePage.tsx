@@ -47,7 +47,36 @@ export default function HomePage() {
   }
 
   useEffect(() => {
-    loadHomeData();
+    let isMounted = true;
+
+    async function loadInitialHomeData() {
+      try {
+        const [categoryList, productList] = await Promise.all([
+          getCategories(),
+          getProducts({ status: "active", sort: "newest", limit: 8 }),
+        ]);
+
+        if (isMounted) {
+          setCategories(categoryList);
+          setProducts(productList);
+        }
+      } catch (error) {
+        console.error("Failed to load home page:", error);
+        if (isMounted) {
+          setError("Unable to load the store. Please try again.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadInitialHomeData();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Slides are rebuilt only when the products change

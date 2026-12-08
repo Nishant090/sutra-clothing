@@ -2,9 +2,17 @@ import * as authServices from "../services/user.services.js";
 import RefreshToken from "../models/refreshToken.model.js";
 import { AppError } from "../utils/appError.js";
 import {
+  loginSchema,
   registerSchema,
   resendVerificationSchema,
 } from "../schemas/auth.schemas.js";
+
+const getCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict",
+  path: "/",
+});
 
 export const register = async (req, res, next) => {
   try {
@@ -19,7 +27,7 @@ export const register = async (req, res, next) => {
     // No login cookies here: the user must verify their email first.
     res.status(201).json({
       success: true,
-      Message: "User created succesfully",
+      message: "User created successfully",
       emailSent,
       user,
     });
@@ -30,8 +38,14 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
+    const result = loginSchema.safeParse(req.body);
+
+    if (!result.success) {
+      return next(result.error);
+    }
+
     const { user, accessToken, refreshToken } = await authServices.login(
-      req.body,
+      result.data,
     );
     await RefreshToken.create({
       userId: user.id,
@@ -39,22 +53,22 @@ export const login = async (req, res, next) => {
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
     });
 
+    const cookieOptions = getCookieOptions();
+
     res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      sameSite: "strict",
+      ...cookieOptions,
       maxAge: 15 * 60 * 1000,
     });
 
     res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      sameSite: "strict",
+      ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
+
     res.status(200).json({
       success: true,
-      Message: "Login Sucessfully",
+      message: "Login successfully",
       user,
-      accessToken,
     });
   } catch (err) {
     next(err);
@@ -104,7 +118,6 @@ export const getMe = async (req, res, next) => {
     if (!user) {
       throw new AppError("User not authenticated", 401);
     }
-    console.log(user);
 
     res.status(200).json({
       success: true,
@@ -133,12 +146,7 @@ export const refresh = async (req, res, next) => {
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/",
-    };
+    const cookieOptions = getCookieOptions();
 
     res.cookie("accessToken", accessToken, {
       ...cookieOptions,
@@ -162,12 +170,7 @@ export const logout = async (req, res, next) => {
   const refreshToken = req.cookies?.refreshToken;
 
   // Use the same cookie options used when setting the tokens.
-  const cookieOptions = {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-  };
+  const cookieOptions = getCookieOptions();
 
   try {
     await authServices.logout(refreshToken);

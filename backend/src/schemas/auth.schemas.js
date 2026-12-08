@@ -20,6 +20,18 @@ export const registerSchema = z.object({
     .max(72, "Password is too long"),
 });
 
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Please provide a valid email address")
+    .transform((value) => value.toLowerCase()),
+
+  password: z
+    .string()
+    .min(1, "Password is required"),
+});
+
 export const resendVerificationSchema = z.object({
   email: z
     .string()

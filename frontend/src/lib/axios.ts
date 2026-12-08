@@ -1,8 +1,8 @@
 
 import axios, { type InternalAxiosRequestConfig } from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL;
-console.log(API_URL)
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+
 export const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
@@ -67,8 +67,10 @@ api.interceptors.response.use(
       // Retry this request after refresh succeeds.
       return api(originalRequest);
     } catch (refreshError) {
-      // Refresh failed: the session can no longer be renewed.
-      if (window.location.pathname !== "/login") {
+      // Background session checks (/auth/getme) happen on every page, including
+      // public storefront and auth pages; let checkAuth() clear state instead of
+      // forcing a redirect to /login.
+      if (!url.includes("/auth/getme") && window.location.pathname !== "/login") {
         window.location.assign("/login");
       }
 
@@ -76,3 +78,24 @@ api.interceptors.response.use(
     }
   },
 );
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (
+    axios.isAxiosError<{
+      message?: string;
+      Message?: string;
+      errors?: Array<{ field?: string; message?: string }>;
+    }>(error)
+  ) {
+    const firstIssue = error.response?.data?.errors?.[0]?.message;
+    return (
+      firstIssue ??
+      error.response?.data?.message ??
+      error.response?.data?.Message ??
+      error.message ??
+      fallback
+    );
+  }
+
+  return fallback;
+}

@@ -1,6 +1,9 @@
-import { NavLink } from "react-router";
-import {   LogOut, NotebookDot, Package } from "lucide-react";
+import { useState } from "react";
+import { NavLink, useNavigate } from "react-router";
+import { LogOut, NotebookDot, Package } from "lucide-react";
+import { logoutUser } from "../../features/auth/api/auth.api";
 import { useAuthStore } from "../../features/auth/store/auth.store";
+import { PATHS } from "../../routes/paths";
 
 const NAV_ITEMS = [
   { to: "/admin/categories", label: "Categories", icon: NotebookDot },
@@ -14,10 +17,28 @@ type AdminSidebarProps = {
 };
 
 export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
   const initial = user?.name?.charAt(0).toUpperCase() ?? "A";
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
+    try {
+      await logoutUser();
+    } catch {
+      // Clear local auth state even if the server request fails.
+    } finally {
+      logout();
+      onClose();
+      setIsLoggingOut(false);
+      navigate(PATHS.login, { replace: true });
+    }
+  }
 
   return (
     <>
@@ -73,9 +94,10 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
 
             <button
               type="button"
-              onClick={() => void logout()}
+              onClick={() => void handleLogout()}
+              disabled={isLoggingOut}
               aria-label="Log out"
-              className="rounded-md p-2 text-text-secondary hover:bg-background cursor-pointer hover:text-danger"
+              className="cursor-pointer rounded-md p-2 text-text-secondary hover:bg-background hover:text-danger disabled:opacity-50"
             >
               <LogOut size={18} />
             </button>

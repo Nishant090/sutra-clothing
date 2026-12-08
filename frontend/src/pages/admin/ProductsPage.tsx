@@ -18,6 +18,7 @@ import {
   deleteProduct,
 } from "../../features/products/api/product.api";
 
+import { getApiErrorMessage } from "../../lib/axios";
 import type { Product } from "../../features/products/types/product.type";
 
 export default function ProductsPage() {
@@ -50,7 +51,31 @@ export default function ProductsPage() {
   }
 
   useEffect(() => {
-    fetchProducts();
+    let isMounted = true;
+
+    async function loadInitialProducts() {
+      try {
+        const data = await getProducts();
+        if (isMounted) {
+          setProducts(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch products:", error);
+        if (isMounted) {
+          setError("Unable to load products. Please try again.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadInitialProducts();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Search products
@@ -125,7 +150,9 @@ export default function ProductsPage() {
       setDeletingProduct(null);
     } catch (error) {
       console.error("Failed to delete product:", error);
-      setDeleteError("Unable to delete product. Please try again.");
+      setDeleteError(
+        getApiErrorMessage(error, "Unable to delete product. Please try again."),
+      );
     } finally {
       setDeleting(false);
     }

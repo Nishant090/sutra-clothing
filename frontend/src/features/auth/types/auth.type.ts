@@ -10,6 +10,7 @@ export interface AuthUser {
 
 export interface LoginResponse {
   success: boolean;
-  Message: string;
+  message?: string;
+  Message?: string;
   user: AuthUser;
 }
